@@ -1,0 +1,32 @@
+name: test
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Versions
+        run: |
+          sw_vers -productVersion
+          xcodebuild -version
+          brew --version
+      - name: Install the way a user would
+        run: brew install tajioui/tap/notchswarm
+      - name: Formula test
+        run: brew test tajioui/tap/notchswarm
+      - name: App bundle
+        run: |
+          APP="$(brew --prefix notchswarm)/Swarm.app"
+          test -x "$APP/Contents/MacOS/Swarm"
+          test -x "$APP/Contents/MacOS/swarm-hook"
+          codesign --verify "$APP"
+      - name: Audit
+        continue-on-error: true
+        run: brew audit --strict tajioui/tap/notchswarm
